@@ -1,0 +1,11 @@
+flowchart TD
+  S([Complaint arrives in the department]) --> V{Valid?}
+  V -->|No| RJ[Reject with a reason] --> E1([End])
+  V -->|Wrong department| T[Transfer with a reason] --> S
+  V -->|Yes| AS[Assign officer and field worker] --> W[Start work] --> R[Repair]
+  R --> P[Upload after photo] --> CMP[AI describes the visual change] --> H{Officer satisfied?}
+  H -->|No| R
+  H -->|Yes| RS[Mark as resolved] --> N[Citizen is asked to check]
+  N --> Q{Really fixed?}
+  Q -->|No| RO[Reopen: new deadline, new photo needed] --> AS
+  Q -->|Yes| CF[Confirm] --> E2([End])

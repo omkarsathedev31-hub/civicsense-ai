@@ -1,0 +1,46 @@
+erDiagram
+  Department |o--o{ User : employs
+  Department }o--o{ Category : handles
+  Department ||--o{ FieldWorker : has
+  Department |o--o{ Complaint : receives
+  User ||--o{ Complaint : submits
+  Category ||--o{ Complaint : classifies
+  Complaint ||--|| ComplaintLocation : "is at"
+  Complaint ||--o{ ComplaintImage : has
+  Complaint ||--o{ ComplaintAssignment : has
+  Complaint ||--|{ ComplaintStatusHistory : records
+  Complaint ||--o{ ResolutionEvidence : "is proved by"
+  DuplicateComplaintGroup |o--|{ Complaint : groups
+  User ||--o{ ComplaintAssignment : "is responsible for"
+  FieldWorker |o--o{ ComplaintAssignment : "carries out"
+  User ||--o{ ResolutionEvidence : uploads
+  User ||--o{ Notification : receives
+  Complaint |o--o{ Notification : concerns
+  User |o--o{ AuditLog : causes
+  User { uuid id PK
+    string email UK
+    string passwordHash
+    enum role
+    uuid departmentId FK }
+  Complaint { uuid id PK
+    int number UK
+    enum status
+    enum priority
+    float impactScore
+    datetime dueAt
+    uuid citizenId FK
+    uuid categoryId FK
+    uuid departmentId FK
+    uuid duplicateGroupId FK }
+  ComplaintLocation { uuid complaintId PK,FK
+    float latitude
+    float longitude
+    enum placeType }
+  ResolutionEvidence { uuid id PK
+    enum stage
+    json comparison
+    uuid complaintId FK }
+  StoredFile { string fileName PK
+    bytes data }
+  SlaPolicy { enum priority PK
+    int hours }

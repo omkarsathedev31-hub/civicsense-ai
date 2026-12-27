@@ -1,0 +1,346 @@
+// CivicSense AI database schema (PostgreSQL)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CITIZEN
+  OFFICER
+  ADMIN
+}
+
+enum ComplaintStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  ASSIGNED
+  IN_PROGRESS
+  RESOLVED
+  REOPENED
+  REJECTED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum PrioritySource {
+  DEFAULT // the category default, because the AI service could not be reached
+  AI // the explainable scoring formula
+  MANUAL // set by an officer or administrator; never overwritten automatically
+}
+
+enum AiStatus {
+  PENDING // waiting for the background retry
+  COMPLETE
+}
+
+/// How exposed the place is. Declared by the citizen; used for priority and impact.
+enum PlaceType {
+  MAIN_ROAD
+  SCHOOL_HOSPITAL
+  MARKET
+  RESIDENTIAL
+  OTHER
+}
+
+enum EvidenceStage {
+  BEFORE
+  AFTER
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String
+  email        String   @unique
+  passwordHash String
+  phone        String?
+  role         Role     @default(CITIZEN)
+  isActive     Boolean  @default(true)
+  /// Increased when the password changes, which invalidates older tokens.
+  tokenVersion Int      @default(0)
+  /// Accessibility preferences, so they follow the user to every device.
+  largeText    Boolean  @default(false)
+  highContrast Boolean  @default(false)
+  departmentId String?  @db.Uuid
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  department      Department?              @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  complaints      Complaint[]
+  assignments     ComplaintAssignment[]    @relation("AssignedOfficer")
+  assignmentsMade ComplaintAssignment[]    @relation("AssignedBy")
+  statusChanges   ComplaintStatusHistory[]
+  notifications   Notification[]
+  evidence        ResolutionEvidence[]
+  auditLogs       AuditLog[]
+
+  @@index([role, isActive])
+  @@index([departmentId])
+}
+
+model Department {
+  id          String   @id @default(uuid()) @db.Uuid
+  code        String   @unique
+  name        String   @unique
+  description String?
+  email       String?
+  /// Optional service area. When empty, the department serves every location.
+  serviceLat  Float?
+  serviceLng  Float?
+  serviceKm   Float?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users        User[]
+  categories   Category[]
+  complaints   Complaint[]
+  fieldWorkers FieldWorker[]
+}
+
+model Category {
+  id           String   @id @default(uuid()) @db.Uuid
+  code         String   @unique
+  name         String
+  baseSeverity Float    @default(0.5)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  departments Department[]
+  complaints  Complaint[]
+}
+
+/// Resolution time allowed for each priority. Editable by administrators.
+model SlaPolicy {
+  priority  Priority @id
+  hours     Int
+  updatedAt DateTime @updatedAt
+}
+
+model FieldWorker {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String
+  phone        String
+  skill        String?
+  isActive     Boolean  @default(true)
+  departmentId String   @db.Uuid
+  createdAt    DateTime @default(now())
+
+  department  Department            @relation(fields: [departmentId], references: [id])
+  assignments ComplaintAssignment[]
+
+  @@index([departmentId])
+}
+
+model Complaint {
+  id             String          @id @default(uuid()) @db.Uuid
+  /// Human-friendly number, shown as CS-000123.
+  number         Int             @unique @default(autoincrement())
+  title          String
+  description    String
+  status         ComplaintStatus @default(SUBMITTED)
+  priority       Priority        @default(MEDIUM)
+  prioritySource PrioritySource  @default(DEFAULT)
+  priorityScore  Float?
+  priorityDetail Json?
+  severity       Float           @default(0.5)
+  safetyFlags    String[]
+  impactScore    Float           @default(0)
+  inputMethod    String          @default("TEXT") // TEXT or VOICE
+
+  aiStatus       AiStatus @default(PENDING)
+  aiAttempts     Int      @default(0)
+  aiCategoryCode String?
+  aiConfidence   Float?
+  aiSummary      String?
+  aiTranslation  String?
+  aiLanguage     String?
+  aiMethod       String?
+
+  /// Start of the current SLA period: creation, or the latest reopening.
+  slaStartAt         DateTime  @default(now())
+  dueAt              DateTime
+  resolvedAt         DateTime?
+  /// When the breach alert was sent for the current SLA period.
+  slaBreachedAt      DateTime?
+  scoredAt           DateTime  @default(now())
+  citizenConfirmedAt DateTime?
+  reopenCount        Int       @default(0)
+  duplicateScore     Float?
+  duplicateDetail    Json?
+  /// Set when an officer has separated this report, so it is not grouped again.
+  duplicateLocked    Boolean   @default(false)
+
+  citizenId        String   @db.Uuid
+  categoryId       String   @db.Uuid
+  departmentId     String?  @db.Uuid
+  duplicateGroupId String?  @db.Uuid
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  citizen        User                     @relation(fields: [citizenId], references: [id])
+  category       Category                 @relation(fields: [categoryId], references: [id])
+  department     Department?              @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  duplicateGroup DuplicateComplaintGroup? @relation(fields: [duplicateGroupId], references: [id], onDelete: SetNull)
+  location       ComplaintLocation?
+  images         ComplaintImage[]
+  assignments    ComplaintAssignment[]
+  history        ComplaintStatusHistory[]
+  evidence       ResolutionEvidence[]
+  notifications  Notification[]
+
+  @@index([citizenId, createdAt])
+  @@index([departmentId, status])
+  @@index([status, dueAt])
+  @@index([categoryId])
+  @@index([duplicateGroupId])
+  @@index([createdAt])
+}
+
+model ComplaintLocation {
+  complaintId String    @id @db.Uuid
+  latitude    Float
+  longitude   Float
+  address     String
+  placeType   PlaceType @default(OTHER)
+
+  complaint Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+
+  @@index([latitude, longitude])
+}
+
+model ComplaintImage {
+  id          String   @id @default(uuid()) @db.Uuid
+  complaintId String   @db.Uuid
+  fileName    String   @unique
+  sizeBytes   Int
+  width       Int
+  height      Int
+  /// Perceptual hash and CLIP embedding, used for duplicate detection.
+  phash       String?
+  embedding   Float[]
+  aiResult    Json?
+  createdAt   DateTime @default(now())
+
+  complaint Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+
+  @@index([complaintId])
+}
+
+model ComplaintAssignment {
+  id            String    @id @default(uuid()) @db.Uuid
+  complaintId   String    @db.Uuid
+  officerId     String    @db.Uuid
+  fieldWorkerId String?   @db.Uuid
+  assignedById  String    @db.Uuid
+  note          String?
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  endedAt       DateTime?
+
+  complaint   Complaint    @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  officer     User         @relation("AssignedOfficer", fields: [officerId], references: [id])
+  assignedBy  User         @relation("AssignedBy", fields: [assignedById], references: [id])
+  fieldWorker FieldWorker? @relation(fields: [fieldWorkerId], references: [id])
+
+  @@index([complaintId, isActive])
+  @@index([officerId, isActive])
+}
+
+model ComplaintStatusHistory {
+  id          String           @id @default(uuid()) @db.Uuid
+  complaintId String           @db.Uuid
+  fromStatus  ComplaintStatus?
+  toStatus    ComplaintStatus
+  note        String?
+  /// Null when the system made the change.
+  changedById String?          @db.Uuid
+  createdAt   DateTime         @default(now())
+
+  complaint Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  changedBy User?     @relation(fields: [changedById], references: [id])
+
+  @@index([complaintId, createdAt])
+}
+
+model DuplicateComplaintGroup {
+  id        String   @id @default(uuid()) @db.Uuid
+  createdAt DateTime @default(now())
+
+  complaints Complaint[]
+}
+
+model ResolutionEvidence {
+  id           String        @id @default(uuid()) @db.Uuid
+  complaintId  String        @db.Uuid
+  uploadedById String        @db.Uuid
+  stage        EvidenceStage
+  fileName     String        @unique
+  sizeBytes    Int
+  note         String?
+  /// Before/after comparison from the AI service. Advice only.
+  comparison   Json?
+  createdAt    DateTime      @default(now())
+
+  complaint  Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  uploadedBy User      @relation(fields: [uploadedById], references: [id])
+
+  @@index([complaintId, stage])
+}
+
+model Notification {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @db.Uuid
+  complaintId String?   @db.Uuid
+  title       String
+  message     String
+  readAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  complaint Complaint? @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  actorId   String?  @db.Uuid
+  action    String
+  entity    String
+  entityId  String?
+  detail    Json?
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([entity, entityId])
+}
+
+model ContactMessage {
+  id        String    @id @default(uuid()) @db.Uuid
+  name      String
+  email     String
+  subject   String
+  message   String
+  handledAt DateTime?
+  createdAt DateTime  @default(now())
+}
+
+/// Photo content when STORAGE=database. The photo's details stay in ComplaintImage and ResolutionEvidence.
+model StoredFile {
+  fileName  String   @id
+  data      Bytes
+  createdAt DateTime @default(now())
+}

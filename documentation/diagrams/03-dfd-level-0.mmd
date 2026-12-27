@@ -1,0 +1,9 @@
+flowchart LR
+  C[Citizen] -->|account, report, photos, location, feedback| S(("0<br/>CivicSense AI"))
+  S -->|status, notifications, evidence| C
+  O[Department officer] -->|assignments, status, repair photos| S
+  S -->|complaints, deadlines, analytics| O
+  A[Administrator] -->|users, departments, settings| S
+  S -->|system analytics, audit log| A
+  S -.->|complaint text, if enabled| G[Gemini API]
+  G -.->|structured analysis| S

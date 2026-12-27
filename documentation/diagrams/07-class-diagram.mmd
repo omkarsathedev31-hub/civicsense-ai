@@ -1,0 +1,72 @@
+classDiagram
+  class User {
+    +id
+    +name
+    +email
+    +role
+    +tokenVersion
+    +login()
+    +changePassword()
+  }
+  class Complaint {
+    +number
+    +title
+    +status
+    +priority
+    +impactScore
+    +dueAt
+    +analyse()
+    +changeStatus()
+    +transfer()
+    +giveFeedback()
+  }
+  class IntelligenceEngine {
+    +analyseComplaint(id)
+    +groupDuplicates(id)
+    +rescore(id)
+    +flagSlaBreaches()
+    +retryPendingAnalysis()
+  }
+  class AiClient {
+    +classify()
+    +analyseImage()
+    +detectDuplicates()
+    +priority()
+    +verifyResolution()
+  }
+  class ImageClassifier {
+    <<interface>>
+    +embed(image)
+    +classify(embedding)
+  }
+  class ClipZeroShot {
+    -session
+    -textEmbeddings
+    +embed(image)
+    +classify(embedding)
+  }
+  class GeminiClient {
+    +available()
+    +analyse_complaint()
+  }
+  class ComplaintAssignment {
+    +note
+    +isActive
+  }
+  class ResolutionEvidence {
+    +stage
+    +comparison
+  }
+  class DuplicateComplaintGroup {
+    +id
+    +createdAt
+  }
+  User "1" --> "*" Complaint : submits
+  Complaint "1" *-- "*" ComplaintAssignment
+  Complaint "1" *-- "*" ResolutionEvidence
+  DuplicateComplaintGroup "0..1" o-- "1..*" Complaint
+  IntelligenceEngine ..> Complaint : updates
+  IntelligenceEngine --> AiClient
+  AiClient ..> ImageClassifier : over HTTP
+  AiClient ..> GeminiClient : over HTTP
+  ImageClassifier <|.. ClipZeroShot

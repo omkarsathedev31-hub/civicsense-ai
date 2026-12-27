@@ -1,0 +1,13 @@
+flowchart LR
+  IN[Process 2<br/>saved complaint] --> A((3.1<br/>Classify text<br/>and first photo))
+  A --> B((3.2<br/>Fingerprint<br/>photos))
+  B -->|hash, embedding| D3[(D3 Photos)]
+  B --> C((3.3<br/>Find open reports<br/>within 150 m))
+  D2[(D2 Complaints)] --> C
+  C --> D((3.4<br/>Score duplicate<br/>signals))
+  D3 --> D
+  D -->|score at least 0.65| E((3.5<br/>Join or create<br/>group))
+  D -->|no match| F((3.6<br/>Calculate priority<br/>and deadline))
+  E --> F --> G((3.7<br/>Calculate<br/>impact))
+  G --> R2[(D2 Complaints)]
+  E --> D7[(D7 Duplicate groups)]

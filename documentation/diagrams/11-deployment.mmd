@@ -1,0 +1,9 @@
+flowchart LR
+  B[Browser] -->|HTTPS| N[Web server<br/>static files + reverse proxy]
+  N -->|/api| E[Node.js backend<br/>port 5000]
+  subgraph Private["Private network"]
+    E --> P[(PostgreSQL<br/>port 5432)]
+    E --> A[AI service<br/>port 8000]
+    E --> U[(uploads folder)]
+  end
+  A -.-> G[Gemini API, optional]

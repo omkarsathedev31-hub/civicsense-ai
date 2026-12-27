@@ -1,0 +1,67 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+@theme {
+  --font-sans: "Public Sans Variable", "Noto Sans Devanagari", system-ui, sans-serif;
+  --color-ink: #14231f;
+  --color-muted: #52635d;
+  --color-line: #dbe3df;
+  --color-page: #f3f6f5;
+  --color-surface: #ffffff;
+  --color-brand: #0b5148;
+  --color-brand-strong: #073a34;
+  --color-brand-soft: #e2efec;
+  --color-marigold: #f5b21a;
+  --color-danger: #b3261e;
+  --color-danger-soft: #fdeceb;
+  --color-warn: #8f4700;
+  --color-warn-soft: #fff1df;
+  --color-ok: #17663a;
+  --color-ok-soft: #e4f4ea;
+  --color-info: #1f4f8f;
+  --color-info-soft: #e6eefa;
+}
+
+@layer base {
+  html { font-size: 100%; }
+  html.large-text { font-size: 120%; }
+  /* High contrast: darker inks and visible borders, applied through the same tokens. */
+  html.high-contrast {
+    --color-ink: #000000; --color-muted: #1f2a27; --color-line: #4b5a55; --color-page: #ffffff;
+    --color-brand: #00352e; --color-brand-strong: #001f1b; --color-brand-soft: #d5ebe6;
+    --color-danger: #8c0f08; --color-warn: #5c2d00; --color-ok: #0a4424; --color-info: #0b2f63;
+  }
+  html.high-contrast a:not([class*="btn"]) { text-decoration: underline; }
+  body { background: var(--color-page); color: var(--color-ink); font-family: var(--font-sans); line-height: 1.55; }
+  h1, h2, h3 { text-wrap: balance; line-height: 1.2; }
+  button, select, [role="button"] { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; }
+  .on-dark :focus-visible { outline-color: var(--color-marigold); }
+}
+
+@layer components {
+  .btn { @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-55; }
+  .btn-primary { @apply bg-brand text-white hover:bg-brand-strong; }
+  .btn-accent { @apply bg-marigold text-[#14231f] hover:bg-[#ffc53d]; }
+  .btn-secondary { @apply border border-line bg-surface text-ink hover:bg-page; }
+  .btn-danger { @apply bg-danger text-white hover:brightness-90; }
+  .btn-ghost { @apply text-brand hover:bg-brand-soft; }
+  .field { @apply block min-h-10 w-full rounded-lg border border-[#8fa19a] bg-surface px-3 py-2 text-sm text-ink placeholder:text-[#65756f] aria-invalid:border-danger; }
+  .card { @apply rounded-xl border border-line bg-surface; }
+  .link { @apply font-semibold text-brand underline-offset-4 hover:underline; }
+  .table-head { @apply px-4 py-3 text-left text-xs font-semibold text-muted; }
+  .cell { @apply px-4 py-3 align-top text-sm; }
+}
+
+/* The complaint journey is drawn as a road: solid where work is done, dashed where it is still to come. */
+.road { background: #2c3835; }
+.road-done { height: 3px; background: var(--color-marigold); }
+.road-todo { height: 3px; background: repeating-linear-gradient(90deg, #aab8b3 0 10px, transparent 10px 20px); }
+
+.leaflet-container { font-family: var(--font-sans); z-index: 0; }
+.pin { display: grid; place-items: center; border-radius: 999px; border: 2px solid #fff; color: #fff; font: 700 12px var(--font-sans); box-shadow: 0 1px 5px rgb(0 0 0 / .45); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}

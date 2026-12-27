@@ -1,0 +1,18 @@
+flowchart TB
+  subgraph Browser["Browser (React + Vite)"]
+    C[Citizen] ~~~ O[Officer] ~~~ A[Administrator]
+  end
+  subgraph Backend["Backend (Node.js + Express)"]
+    R[REST API<br/>JWT, roles, validation] --> S[Complaint Intelligence Engine]
+    J[Scheduler, every minute<br/>SLA alerts, AI retries, re-scoring] --> S
+  end
+  subgraph AI["AI service (Python + FastAPI)"]
+    T[Text rules EN / HI / MR] ~~~ V[CLIP image model, ONNX] ~~~ X[OpenCV comparison] ~~~ F[Priority and duplicate formulas]
+  end
+  Browser -->|HTTPS, JSON, photos| R
+  Browser -->|map tiles| M[(OpenStreetMap)]
+  S -->|HTTP + service token| AI
+  R --> P[(PostgreSQL via Prisma)]
+  S --> P
+  R --> D[(Private photo folder)]
+  AI -.->|optional| G[Gemini API]

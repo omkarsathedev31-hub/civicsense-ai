@@ -1,0 +1,10 @@
+flowchart LR
+  C((Citizen)); O((Department officer)); A((Administrator))
+  subgraph System["CivicSense AI"]
+    U1([Register and log in]); U2([Report a problem by text, voice, photo and map]); U3([Track complaints]); U4([Confirm repair or reopen]); U5([View anonymous issue map]); U6([Receive notifications])
+    U7([Assign officer and field worker]); U8([Update status]); U9([Upload repair evidence]); U10([Transfer department]); U11([Correct category or priority]); U12([View analytics and SLA])
+    U13([Manage users]); U14([Manage departments and categories]); U15([Set SLA deadlines]); U16([Read audit log])
+  end
+  C --- U1 & U2 & U3 & U4 & U5 & U6
+  U5 & U6 & U7 & U8 & U9 & U10 & U11 & U12 --- O
+  U7 & U10 & U11 & U12 & U13 & U14 & U15 & U16 --- A

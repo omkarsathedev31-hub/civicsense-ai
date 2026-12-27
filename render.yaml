@@ -1,0 +1,68 @@
+# Render Blueprint: the website with its API, and the AI service. Guide: documentation/LIVE_DEPLOYMENT.md
+services:
+  - type: web
+    name: civicsense-ai-service
+    runtime: python
+    plan: free
+    region: singapore
+    rootDir: ai-service
+    buildCommand: pip install -r requirements.txt && python scripts/download_model.py
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --limit-concurrency 20
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.5
+      - key: AI_SERVICE_TOKEN
+        generateValue: true
+      # The free plan has 512 MB of memory
+      - key: LOW_MEMORY
+        value: "true"
+      - key: OPENBLAS_NUM_THREADS
+        value: "1"
+      - key: MALLOC_ARENA_MAX
+        value: "2"
+
+  - type: web
+    name: civicsense
+    runtime: node
+    plan: free
+    region: singapore
+    # No rootDir: this service builds the website and the backend together.
+    buildCommand: npm ci --include=dev --prefix frontend && npm run build --prefix frontend && npm ci --prefix backend && cd backend && npm run db:generate && npm run db:migrate && npm run db:seed
+    startCommand: cd backend && node src/server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL # Render asks for it: the direct connection string from Neon
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SEED_PASSWORD # password of all demonstration accounts
+        generateValue: true
+      - key: ALLOW_DEMO_DATA
+        value: "true"
+      - key: AI_SERVICE_URL
+        fromService:
+          type: web
+          name: civicsense-ai-service
+          envVarKey: RENDER_EXTERNAL_HOSTNAME
+      - key: AI_SERVICE_TOKEN
+        fromService:
+          type: web
+          name: civicsense-ai-service
+          envVarKey: AI_SERVICE_TOKEN
+      - key: AI_KEEP_AWAKE
+        value: "true"
+      - key: AI_TIMEOUT_MS
+        value: "50000"
+      - key: STORAGE
+        value: database
+      - key: WEB_DIR
+        value: ../frontend/dist
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      - key: CLIENT_IP_HEADER
+        value: cf-connecting-ip

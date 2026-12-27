@@ -1,0 +1,18 @@
+stateDiagram-v2
+  [*] --> SUBMITTED
+  SUBMITTED --> UNDER_REVIEW
+  SUBMITTED --> ASSIGNED : assign
+  UNDER_REVIEW --> ASSIGNED : assign
+  ASSIGNED --> IN_PROGRESS
+  ASSIGNED --> UNDER_REVIEW
+  IN_PROGRESS --> UNDER_REVIEW
+  IN_PROGRESS --> RESOLVED : after photo stored
+  RESOLVED --> REOPENED : citizen or administrator
+  REOPENED --> UNDER_REVIEW
+  REOPENED --> ASSIGNED : assign
+  SUBMITTED --> REJECTED : reason
+  UNDER_REVIEW --> REJECTED : reason
+  ASSIGNED --> REJECTED : reason
+  REOPENED --> REJECTED : reason
+  REJECTED --> UNDER_REVIEW
+  RESOLVED --> [*] : citizen confirms

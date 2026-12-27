@@ -1,0 +1,23 @@
+sequenceDiagram
+  actor C as Citizen
+  participant W as React app
+  participant B as Backend
+  participant D as PostgreSQL
+  participant A as AI service
+  C->>W: Text or speech, photo, location
+  W->>B: POST /api/complaints/analyse
+  B->>A: POST /ai/classify
+  A-->>W: Suggested category (through the backend)
+  C->>W: Checks and submits
+  W->>B: POST /api/complaints
+  B->>B: Validate, re-encode photos, recommend department
+  B->>D: Save complaint, history, notifications, audit entry
+  B->>A: Classify, find duplicates, calculate priority
+  alt AI service answers
+    A-->>B: Results with method and reasons
+    B->>D: Save analysis, group, priority, impact, deadline
+  else AI service is down
+    B->>D: Complaint stays PENDING, scheduler retries
+  end
+  B-->>W: 201 Created
+  W-->>C: Complaint number and status
