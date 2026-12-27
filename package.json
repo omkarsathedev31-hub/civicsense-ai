@@ -1,0 +1,12 @@
+{
+  "name": "civicsense-ai",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "postinstall": "if [ -d civicsense-ai/backend ]; then cd civicsense-ai; fi; npm ci --include=dev --prefix frontend && npm run build --prefix frontend && npm ci --prefix backend && cd backend && npm run db:generate && npm run db:migrate && ALLOW_DEMO_DATA=true npm run db:seed",
+    "start": "if [ -d civicsense-ai/backend ]; then cd civicsense-ai; fi; cd backend && NODE_ENV=production STORAGE=database WEB_DIR=../frontend/dist TRUST_PROXY_HOPS=1 CLIENT_IP_HEADER=cf-connecting-ip AI_KEEP_AWAKE=true AI_TIMEOUT_MS=50000 node src/server.js"
+  }
+}
