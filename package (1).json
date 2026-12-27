@@ -1,0 +1,13 @@
+{
+  "name": "civicsense-ai",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "check": "node -e \"const fs=require('fs'),e=process.env,p=[];const b=fs.existsSync('civicsense-ai/backend')?'civicsense-ai/':'';for(const f of ['frontend/package.json','frontend/package-lock.json','frontend/index.html','frontend/src/main.jsx','backend/package.json','backend/package-lock.json','backend/prisma/schema.prisma','backend/prisma/migrations','backend/prisma/seed.js','backend/src/server.js'])if(!fs.existsSync(b+f))p.push('File missing in GitHub: '+f);const d=e.DATABASE_URL||'';if(!d)p.push('DATABASE_URL is not set in Render, Environment');else if(!/^postgres(ql)?:[/][/]/.test(d))p.push('DATABASE_URL must start with postgresql: (remove the word psql, quotes and spaces)');else if(d.includes('-pooler'))p.push('DATABASE_URL contains -pooler. In Neon, turn Connection pooling off and copy it again');if((e.JWT_SECRET||'').length<32)p.push('JWT_SECRET is missing or shorter than 32 characters');const s=e.SEED_PASSWORD||'';if(s.length<8||!/[A-Za-z]/.test(s)||!/[0-9]/.test(s))p.push('SEED_PASSWORD is missing or too weak (8 characters, a letter and a number)');if(p.length){console.error('CIVICSENSE SETUP PROBLEM:');p.forEach(x=>console.error(' - '+x));process.exit(1)}console.log('CIVICSENSE CHECK OK')\"",
+    "postinstall": "npm run check && if [ -d civicsense-ai/backend ]; then cd civicsense-ai; fi; npm ci --include=dev --prefix frontend && npm run build --prefix frontend && npm ci --prefix backend && cd backend && npm run db:generate && npm run db:migrate && ALLOW_DEMO_DATA=true npm run db:seed",
+    "start": "if [ -d civicsense-ai/backend ]; then cd civicsense-ai; fi; cd backend && NODE_ENV=production STORAGE=database WEB_DIR=../frontend/dist TRUST_PROXY_HOPS=1 CLIENT_IP_HEADER=cf-connecting-ip AI_KEEP_AWAKE=true AI_TIMEOUT_MS=50000 node src/server.js"
+  }
+}
